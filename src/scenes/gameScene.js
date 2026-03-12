@@ -342,6 +342,7 @@ export class GameScene extends Phaser.Scene {
     if (!this.canMove || this.isGameOver) return;
 
     if (direction === "up" && this.currentLane < 4) {
+         this.canMove = false;
       this.currentLane += 1;
       this.player.y = this.lanePositions[this.currentLane];
       this.tweens.add({
@@ -352,7 +353,7 @@ export class GameScene extends Phaser.Scene {
         yoyo: true,
         ease: "Sine.InOut",
       });
-      this.canMove = false;
+      
 
       this.time.delayedCall(200, () => {
         this.canMove = true;
@@ -366,6 +367,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (direction === "down" && this.currentLane > 0) {
+         this.canMove = false;
       this.currentLane -= 1;
       this.player.y = this.lanePositions[this.currentLane];
       this.tweens.add({
@@ -376,7 +378,7 @@ export class GameScene extends Phaser.Scene {
         yoyo: true,
         ease: "Sine.InOut",
       });
-      this.canMove = false;
+      
 
       this.time.delayedCall(200, () => {
         this.canMove = true;
@@ -384,6 +386,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (direction === "left") {
+         this.canMove = false;
       this.player.x = Math.max(this.minX, this.player.x - this.playerStep);
       this.tweens.add({
         targets: this.player,
@@ -393,13 +396,14 @@ export class GameScene extends Phaser.Scene {
         yoyo: true,
         ease: "Sine.InOut",
       });
-      this.canMove = false;
+      
       this.time.delayedCall(200, () => {
         this.canMove = true;
       });
     }
 
     if (direction === "right") {
+      this.canMove = false;
       this.player.x = Math.min(this.maxX, this.player.x + this.playerStep);
       this.tweens.add({
         targets: this.player,
@@ -409,7 +413,7 @@ export class GameScene extends Phaser.Scene {
         yoyo: true,
         ease: "Sine.InOut",
       });
-      this.canMove = false;
+    
       this.time.delayedCall(200, () => {
         this.canMove = true;
       });
