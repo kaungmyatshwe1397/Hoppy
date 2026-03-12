@@ -4,9 +4,7 @@ class Gamescene extends Phaser.Scene {
   constructor() {
     super({ key: "Gamescene" });
   }
-  preload() {
-    
-  }
+  preload() {}
   create() {
     this.lanePositions = [480, 380, 280, 180, 80];
     this.lanePositions.forEach((y) => {
@@ -47,9 +45,24 @@ class Gamescene extends Phaser.Scene {
 
     this.canMove = true;
     this.isHit = false;
+    this.isGameOver = false;
+
+    // lives and score functions
+    this.lives = 3;
+    this.score = 0;
+
+    this.livesText = this.add.text(16, 16, "❤️ 3", {
+      fontSize: "24px",
+      color: "#ffffff",
+    });
+
+    this.scoreText = this.add.text(16, 48, "Score: 0", {
+      fontSize: "24px",
+      color: "#ffffff",
+    });
   }
   update() {
-    
+    if (this.isGameOver) return;
     if (!this.canMove) return;
 
     if (this.cursors.down.isDown && this.currentLane > 0) {
@@ -66,34 +79,70 @@ class Gamescene extends Phaser.Scene {
       this.canMove = false;
       this.time.delayedCall(200, () => {
         this.canMove = true;
+        this.score += 10;
+        this.scoreText.setText("score:" + this.score)
       });
     }
 
-    this.obstacles.forEach(obs=>{
+    this.obstacles.forEach((obs) => {
       obs.x += obs.speed;
 
       if (obs.speed > 0 && obs.x > 520) {
-    obs.x = -40
-  }
-  if (obs.speed < 0 && obs.x < -40) {
-    obs.x = 520
-  }
-    })
+        obs.x = -40;
+      }
+      if (obs.speed < 0 && obs.x < -40) {
+        obs.x = 520;
+      }
+    });
 
-  this.obstacles.forEach(obs =>{
-    const dist = Phaser.Math.Distance.Between(this.player.x , this.player.y , obs.x , obs.y)
-    if(dist < 40 && !this.isHit){
-      this.isHit = true;
-      this.player.fillColor =0xff0000;
+    this.obstacles.forEach((obs) => {
+      const dist = Phaser.Math.Distance.Between(
+        this.player.x,
+        this.player.y,
+        obs.x,
+        obs.y,
+      );
+      if (dist < 40 && !this.isHit) {
+        this.isHit = true;
+        this.lives -= 1;
+        this.livesText.setText("❤️ " + this.lives);
+        this.player.fillColor = 0xff0000;
 
-      this.time.delayedCall(300,()=>{
-        this.player.fillColor = 0xff00;
-        this.isHit = false
+        this.time.delayedCall(300, () => {
+          this.player.fillColor = 0xff00;
+          this.currentLane = 0;
+          this.player.y = this.lanePositions[0];
+          this.isHit = false;
+
+          if (this.lives <= 0) {
+            this.showGameOver();
+          }
+        });
+        
+      }
+    });
+  }
+
+  showGameOver() {
+    if (this.isGameOver) return;
+    this.isGameOver = true;
+    this.add.rectangle(240, 320, 480, 640, 0x000000, 0.7);
+    this.add
+      .text(240, 240, "Game-Over", {
+        fontSize: "48px",
+        color: "#ff0000",
       })
-    }
-  })
-
-    
+      .setOrigin(0.5);
+    const restartBtn = this.add
+      .text(240, 400, "[ Restart ]", {
+        fontSize: "28px",
+        color: "#00ff88",
+      })
+      .setOrigin(0.5)
+      .setInteractive();
+    restartBtn.on("pointerdown", () => {
+      this.scene.restart();
+    });
   }
 }
 
