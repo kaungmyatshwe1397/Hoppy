@@ -39,7 +39,7 @@ export class MenuScene extends Phaser.Scene {
       this.scene.start('GameScene')
     })
 
-    const best = localStorage.getItem('hopBestScore') || 0
+    const best = localStorage.getItem('bestScore') || 0
     this.add.text(GAME_WIDTH / 2, 500, '🏆 Best: ' + best, {
       fontSize: '22px',
       color: '#ffffff'

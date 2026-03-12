@@ -1,4 +1,4 @@
-import Phaser from "phaser";
+﻿import Phaser from "phaser";
 import { GAME_HEIGHT,GAME_WIDTH } from "../constant";
 
 export class GameScene extends Phaser.Scene {
@@ -8,18 +8,13 @@ export class GameScene extends Phaser.Scene {
   preload() {}
 
   create() {
+    this.createBackground();
     this.lanePositions = [480, 380, 280, 180, 80];
-    this.lanePositions.forEach((y) => {
-      this.add.line(0, y, 0, 0,GAME_WIDTH , 0, 0xffffff, 0.15);
-    });
+   
     this.currentLane = 0;
-    this.player = this.add.rectangle(
-      240,
-      this.lanePositions[this.currentLane],
-      40,
-      40,
-      0xff00,
-    );
+    this.player = this.add.text(240, this.lanePositions[0], "🐸", {
+      fontSize: "32px",
+    }).setOrigin(0.5).setDepth(6);
     this.playerStep = 60;
     this.minX = 40;
     this.maxX = 440;
@@ -56,26 +51,82 @@ export class GameScene extends Phaser.Scene {
     this.lives = 3;
     this.score = 0;
 
-    this.livesText = this.add.text(16, 16, "❤️ 3", {
-      fontSize: "24px",
-      color: "#ffffff",
-    });
-
-    this.scoreText = this.add.text(16, 48, "Score: 0", {
-      fontSize: "24px",
-      color: "#ffffff",
-    });
-
     //levels
     this.level = 1;
-    this.levelText = this.add
-      .text(240, 16, "Level 1", {
-        fontSize: "24px",
-        color: "#ffff00",
-      })
-      .setOrigin(0.5, 0);
 
     this.createTouchControls();
+    this.createHud();
+  }
+
+  createBackground() {
+    this.add.rectangle(
+      GAME_WIDTH / 2,
+      GAME_HEIGHT / 2,
+      GAME_WIDTH,
+      GAME_HEIGHT,
+      0x1a1a2e,
+    );
+
+    const grassWidth = 40;
+    const roadX = grassWidth;
+    const roadWidth = GAME_WIDTH - grassWidth * 2;
+
+    this.add.rectangle(grassWidth / 2, GAME_HEIGHT / 2, grassWidth, GAME_HEIGHT, 0x3ddc6a);
+    this.add.rectangle(
+      GAME_WIDTH - grassWidth / 2,
+      GAME_HEIGHT / 2,
+      grassWidth,
+      GAME_HEIGHT,
+      0x3ddc6a,
+    );
+
+    this.add.rectangle(
+      roadX + roadWidth / 2,
+      GAME_HEIGHT / 2,
+      roadWidth,
+      GAME_HEIGHT,
+      0x37474f,
+    );
+
+    const laneCount = 4;
+    const laneWidth = roadWidth / laneCount;
+    const dashWidth = 6;
+    const dashHeight = 24;
+    const dashGap = 18;
+
+    for (let i = 1; i < laneCount; i += 1) {
+      const x = roadX + laneWidth * i;
+      for (let y = dashHeight / 2; y < GAME_HEIGHT; y += dashHeight + dashGap) {
+        this.add.rectangle(x, y, dashWidth, dashHeight, 0xffd54f);
+      }
+    }
+  }
+
+  createHud() {
+    this.livesText = this.add
+      .text(16, 8, "♥ 3", { fontSize: "20px", color: "#ffffff" })
+      .setOrigin(0, 0)
+      .setShadow(2, 2, "#000000", 2, false, true)
+      .setDepth(21);
+
+    this.levelText = this.add
+      .text(GAME_WIDTH / 2, 8, "Level 1", {
+        fontSize: "20px",
+        color: "#ffd54f",
+        fontStyle: "bold",
+      })
+      .setOrigin(0.5, 0)
+      .setShadow(2, 2, "#000000", 2, false, true)
+      .setDepth(21);
+
+    this.scoreText = this.add
+      .text(GAME_WIDTH - 16, 8, "Score: 0", {
+        fontSize: "20px",
+        color: "#ffffff",
+      })
+      .setOrigin(1, 0)
+      .setShadow(2, 2, "#000000", 2, false, true)
+      .setDepth(21);
   }
   update() {
     if (this.isGameOver) return;
@@ -115,12 +166,13 @@ export class GameScene extends Phaser.Scene {
       if (dist < 40 && !this.isHit) {
         this.isHit = true;
         this.lives -= 1;
-        this.livesText.setText("❤️ " + this.lives);
-        this.player.fillColor = 0xff0000;
+        this.livesText.setText("♥ " + this.lives);
+        this.player.setAlpha(0.2);
 
         this.time.delayedCall(300, () => {
-          this.player.fillColor = 0xff00;
+          this.player.setAlpha(1);
           this.currentLane = 0;
+          this.player.x = 240;
           this.player.y = this.lanePositions[0];
           this.isHit = false;
 
@@ -135,6 +187,11 @@ export class GameScene extends Phaser.Scene {
   showGameOver() {
     if (this.isGameOver) return;
     this.isGameOver = true;
+    const prevBest = Number(localStorage.getItem("bestScore")) || 0;
+    const bestScore = this.score > prevBest ? this.score : prevBest;
+    if (this.score > prevBest) {
+      localStorage.setItem("bestScore", String(this.score));
+    }
     this.add.rectangle(GAME_WIDTH/2, GAME_HEIGHT/2, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.7);
     this.add
       .text(240, 240, "Game-Over", {
@@ -142,6 +199,13 @@ export class GameScene extends Phaser.Scene {
         color: "#ff0000",
       })
       .setOrigin(0.5);
+    this.add
+      .text(GAME_WIDTH / 2, 300, `🏆 Best: ${bestScore}`, {
+        fontSize: "20px",
+        color: "#ffd54f",
+      })
+      .setOrigin(0.5)
+      .setDepth(21);
     const restartBtn = this.add
       .text(GAME_WIDTH/2, 400, "[ Restart ]", {
         fontSize: "28px",
@@ -151,6 +215,16 @@ export class GameScene extends Phaser.Scene {
       .setInteractive();
     restartBtn.on("pointerdown", () => {
       this.scene.restart();
+    });
+    const menuBtn = this.add
+      .text(GAME_WIDTH / 2, 460, "[ Menu ]", {
+        fontSize: "22px",
+        color: "#aaaaaa",
+      })
+      .setOrigin(0.5)
+      .setInteractive();
+    menuBtn.on("pointerdown", () => {
+      this.scene.start("MenuScene");
     });
   }
   levelUp() {
@@ -196,6 +270,14 @@ export class GameScene extends Phaser.Scene {
     if (direction === "up" && this.currentLane < 4) {
       this.currentLane += 1;
       this.player.y = this.lanePositions[this.currentLane];
+      this.tweens.add({
+        targets: this.player,
+        scaleX: 1.3,
+        scaleY: 0.7,
+        duration: 80,
+        yoyo: true,
+        ease: "Sine.InOut",
+      });
       this.canMove = false;
 
       this.time.delayedCall(200, () => {
@@ -212,6 +294,14 @@ export class GameScene extends Phaser.Scene {
     if (direction === "down" && this.currentLane > 0) {
       this.currentLane -= 1;
       this.player.y = this.lanePositions[this.currentLane];
+      this.tweens.add({
+        targets: this.player,
+        scaleX: 1.3,
+        scaleY: 0.7,
+        duration: 80,
+        yoyo: true,
+        ease: "Sine.InOut",
+      });
       this.canMove = false;
 
       this.time.delayedCall(200, () => {
@@ -221,6 +311,14 @@ export class GameScene extends Phaser.Scene {
 
     if (direction === "left") {
       this.player.x = Math.max(this.minX, this.player.x - this.playerStep);
+      this.tweens.add({
+        targets: this.player,
+        scaleX: 1.3,
+        scaleY: 0.7,
+        duration: 80,
+        yoyo: true,
+        ease: "Sine.InOut",
+      });
       this.canMove = false;
       this.time.delayedCall(200, () => {
         this.canMove = true;
@@ -229,6 +327,14 @@ export class GameScene extends Phaser.Scene {
 
     if (direction === "right") {
       this.player.x = Math.min(this.maxX, this.player.x + this.playerStep);
+      this.tweens.add({
+        targets: this.player,
+        scaleX: 1.3,
+        scaleY: 0.7,
+        duration: 80,
+        yoyo: true,
+        ease: "Sine.InOut",
+      });
       this.canMove = false;
       this.time.delayedCall(200, () => {
         this.canMove = true;
