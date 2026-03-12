@@ -182,6 +182,7 @@ export class GameScene extends Phaser.Scene {
       );
       if (dist < 40 && !this.isHit) {
         this.isHit = true;
+        this.cameras.main.shake(250, 0.01);
         this.lives -= 1;
         this.livesText.setText("♥ " + this.lives);
         this.player.setAlpha(0.2);
@@ -260,6 +261,53 @@ export class GameScene extends Phaser.Scene {
       label.speed = label.speed > 0 ? label.speed + 0.2 : label.speed - 0.2;
     });
     this.updateObstacleEmojis();
+    this.showLevelUpEffect();
+  }
+  showLevelUpEffect() {
+    const flash = this.add
+      .rectangle(
+        GAME_WIDTH / 2,
+        GAME_HEIGHT / 2,
+        GAME_WIDTH,
+        GAME_HEIGHT,
+        0xffffff,
+        0.6,
+      )
+      .setDepth(28);
+    this.tweens.add({
+      targets: flash,
+      alpha: 0,
+      duration: 350,
+      onComplete: () => flash.destroy(),
+    });
+    this.tweens.add({
+      targets: this.levelText,
+      scaleX: 1.6,
+      scaleY: 1.6,
+      duration: 180,
+      yoyo: true,
+    });
+    const colors = [0xff6b6b, 0xffd54f, 0x69f0ae, 0x40c4ff, 0xff80ab];
+    for (let i = 0; i < 20; i++) {
+      const x = Phaser.Math.Between(60, GAME_WIDTH - 60);
+      const y = Phaser.Math.Between(100, 400);
+      const dot = this.add
+        .rectangle(
+          x,
+          y,
+          8,
+          8,
+          colors[Phaser.Math.Between(0, colors.length - 1)],
+        )
+        .setDepth(29);
+      this.tweens.add({
+        targets: dot,
+        y: y - Phaser.Math.Between(60, 140),
+        alpha: 0,
+        duration: Phaser.Math.Between(400, 800),
+        onComplete: () => dot.destroy(),
+      });
+    }
   }
   updateObstacleEmojis() {
     const index = Math.min(this.level - 1, this.levelEmojis.length - 1);
