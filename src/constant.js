@@ -1,2 +1,2 @@
-export const GAME_WIDTH = 480;
-export const GAME_HEIGHT = 640;
+export const GAME_WIDTH = window.innerWidth;
+export const GAME_HEIGHT = window.innerHeight;
