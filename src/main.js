@@ -5,6 +5,7 @@ class Gamescene extends Phaser.Scene {
     super({ key: "Gamescene" });
   }
   preload() {}
+
   create() {
     this.lanePositions = [480, 380, 280, 180, 80];
     this.lanePositions.forEach((y) => {
@@ -18,6 +19,9 @@ class Gamescene extends Phaser.Scene {
       40,
       0xff00,
     );
+    this.playerStep = 60;
+    this.minX = 40;
+    this.maxX = 440;
     this.cursors = this.input.keyboard.createCursorKeys();
 
     this.obstacles = [];
@@ -69,32 +73,24 @@ class Gamescene extends Phaser.Scene {
         color: "#ffff00",
       })
       .setOrigin(0.5, 0);
+
+    this.createTouchControls();
   }
   update() {
     if (this.isGameOver) return;
     if (!this.canMove) return;
 
-    if (this.cursors.down.isDown && this.currentLane > 0) {
-      this.currentLane -= 1;
-      this.player.y = this.lanePositions[this.currentLane];
-      this.canMove = false;
-      this.time.delayedCall(200, () => {
-        this.canMove = true;
-      });
+    if (this.cursors.down.isDown) {
+      this.handleMove("down");
     }
     if (this.cursors.up.isDown && this.currentLane < 4) {
-      this.currentLane += 1;
-      this.player.y = this.lanePositions[this.currentLane];
-      this.canMove = false;
-      this.time.delayedCall(200, () => {
-        this.canMove = true;
-        this.score += 10;
-        this.scoreText.setText("score:" + this.score);
-
-        if (this.currentLane === 4) {
-          this.levelUp();
-        }
-      });
+      this.handleMove("up");
+    }
+    if (this.cursors.left.isDown) {
+      this.handleMove("left");
+    }
+    if (this.cursors.right.isDown) {
+      this.handleMove("right");
     }
 
     this.obstacles.forEach((obs) => {
@@ -168,6 +164,75 @@ class Gamescene extends Phaser.Scene {
     this.obstacles.forEach((obs) => {
       obs.speed = obs.speed > 0 ? obs.speed + 0.2 : obs.speed - 0.2;
     });
+  }
+  //For MOBIlE usage
+  createTouchControls() {
+    const btnStyle = { fontSize: "28px", color: "#ffffff" };
+    const alpha = 0.35;
+    const size = 45;
+    const dpadX = 240;
+    const dpadY = 575;
+    const gap = 40;
+
+    const makeBtn = (x, y, label, dir) => {
+      this.add
+        .circle(x, y, size / 2, 0xffffff, alpha)
+        .setInteractive({ useHandCursor: true })
+        .setDepth(10)
+        .on("pointerdown", () => this.handleMove(dir));
+      this.add.text(x, y, label, btnStyle).setOrigin(0.5).setDepth(11);
+    };
+
+    makeBtn(dpadX, dpadY - gap, "^", "up");
+    makeBtn(dpadX, dpadY + gap, "v", "down");
+    makeBtn(dpadX - gap, dpadY, "<", "left");
+    makeBtn(dpadX + gap, dpadY, ">", "right");
+  }
+
+  handleMove(direction) {
+    if (!this.canMove || this.isGameOver) return;
+
+    if (direction === "up" && this.currentLane < 4) {
+      this.currentLane += 1;
+      this.player.y = this.lanePositions[this.currentLane];
+      this.canMove = false;
+
+      this.time.delayedCall(200, () => {
+        this.canMove = true;
+        this.score += 10;
+        this.scoreText.setText("Score: " + this.score);
+
+        if (this.currentLane === 4) {
+          this.levelUp();
+        }
+      });
+    }
+
+    if (direction === "down" && this.currentLane > 0) {
+      this.currentLane -= 1;
+      this.player.y = this.lanePositions[this.currentLane];
+      this.canMove = false;
+
+      this.time.delayedCall(200, () => {
+        this.canMove = true;
+      });
+    }
+
+    if (direction === "left") {
+      this.player.x = Math.max(this.minX, this.player.x - this.playerStep);
+      this.canMove = false;
+      this.time.delayedCall(200, () => {
+        this.canMove = true;
+      });
+    }
+
+    if (direction === "right") {
+      this.player.x = Math.min(this.maxX, this.player.x + this.playerStep);
+      this.canMove = false;
+      this.time.delayedCall(200, () => {
+        this.canMove = true;
+      });
+    }
   }
 }
 
