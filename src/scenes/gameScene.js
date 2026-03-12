@@ -21,6 +21,8 @@ export class GameScene extends Phaser.Scene {
     this.cursors = this.input.keyboard.createCursorKeys();
 
     this.obstacles = [];
+    this.obstacleLabels = [];
+    this.levelEmojis = ["🐌", "🐢", "🐇", "🦌", "🚲", "🚗", "✈️", "🚀", "☄️"];
     const laneConfigs = [
       { lane: 1, speed: 1, color: 0xe74c3c, count: 3 },
       { lane: 2, speed: -1.5, color: 0xe67e22, count: 2 },
@@ -40,6 +42,14 @@ export class GameScene extends Phaser.Scene {
         );
         obs.speed = config.speed;
         this.obstacles.push(obs);
+        const label = this.add
+          .text(x, this.lanePositions[config.lane], "🐌", {
+            fontSize: "24px",
+          })
+          .setOrigin(0.5)
+          .setDepth(6);
+        label.speed = config.speed;
+        this.obstacleLabels.push(label);
       }
     });
 
@@ -56,6 +66,7 @@ export class GameScene extends Phaser.Scene {
 
     this.createTouchControls();
     this.createHud();
+    this.updateObstacleEmojis();
   }
 
   createBackground() {
@@ -156,6 +167,12 @@ export class GameScene extends Phaser.Scene {
       }
     });
 
+    this.obstacleLabels.forEach((label) => {
+      label.x += label.speed;
+      if (label.speed > 0 && label.x > 520) label.x = -40;
+      if (label.speed < 0 && label.x < -40) label.x = 520;
+    });
+
     this.obstacles.forEach((obs) => {
       const dist = Phaser.Math.Distance.Between(
         this.player.x,
@@ -239,6 +256,15 @@ export class GameScene extends Phaser.Scene {
     this.obstacles.forEach((obs) => {
       obs.speed = obs.speed > 0 ? obs.speed + 0.2 : obs.speed - 0.2;
     });
+    this.obstacleLabels.forEach((label) => {
+      label.speed = label.speed > 0 ? label.speed + 0.2 : label.speed - 0.2;
+    });
+    this.updateObstacleEmojis();
+  }
+  updateObstacleEmojis() {
+    const index = Math.min(this.level - 1, this.levelEmojis.length - 1);
+    const emoji = this.levelEmojis[index];
+    this.obstacleLabels.forEach((label) => label.setText(emoji));
   }
   //For MOBIlE usage
   createTouchControls() {
