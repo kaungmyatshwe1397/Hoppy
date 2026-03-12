@@ -22,10 +22,10 @@ class Gamescene extends Phaser.Scene {
 
     this.obstacles = [];
     const laneConfigs = [
-      { lane: 1, speed: 2, color: 0xe74c3c, count: 3 },
-      { lane: 2, speed: -3, color: 0xe67e22, count: 2 },
-      { lane: 3, speed: 2.5, color: 0x9b59b6, count: 3 },
-      { lane: 4, speed: -2, color: 0x3498db, count: 2 },
+      { lane: 1, speed: 1, color: 0xe74c3c, count: 3 },
+      { lane: 2, speed: -1.5, color: 0xe67e22, count: 2 },
+      { lane: 3, speed: 1.5, color: 0x9b59b6, count: 3 },
+      { lane: 4, speed: -0.5, color: 0x3498db, count: 2 },
     ];
 
     laneConfigs.forEach((config) => {
@@ -60,6 +60,15 @@ class Gamescene extends Phaser.Scene {
       fontSize: "24px",
       color: "#ffffff",
     });
+
+    //levels
+    this.level = 1;
+    this.levelText = this.add
+      .text(240, 16, "Level 1", {
+        fontSize: "24px",
+        color: "#ffff00",
+      })
+      .setOrigin(0.5, 0);
   }
   update() {
     if (this.isGameOver) return;
@@ -80,7 +89,11 @@ class Gamescene extends Phaser.Scene {
       this.time.delayedCall(200, () => {
         this.canMove = true;
         this.score += 10;
-        this.scoreText.setText("score:" + this.score)
+        this.scoreText.setText("score:" + this.score);
+
+        if (this.currentLane === 4) {
+          this.levelUp();
+        }
       });
     }
 
@@ -118,7 +131,6 @@ class Gamescene extends Phaser.Scene {
             this.showGameOver();
           }
         });
-        
       }
     });
   }
@@ -142,6 +154,19 @@ class Gamescene extends Phaser.Scene {
       .setInteractive();
     restartBtn.on("pointerdown", () => {
       this.scene.restart();
+    });
+  }
+  levelUp() {
+    this.level += 1;
+    this.score += 50;
+    this.currentLane = 0;
+    this.player.y = this.lanePositions[0];
+
+    this.levelText.setText("level " + this.level);
+    this.scoreText.setText("Score :" + this.score);
+
+    this.obstacles.forEach((obs) => {
+      obs.speed = obs.speed > 0 ? obs.speed + 0.2 : obs.speed - 0.2;
     });
   }
 }
